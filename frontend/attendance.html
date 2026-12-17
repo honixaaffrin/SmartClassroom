@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Attendance - Smart Classroom</title>
+
+    <link rel="stylesheet"
+          href="style.css">
+
+</head>
+
+
+<body class="attendance-page">
+
+
+<!-- ==========================================
+     SIDEBAR
+========================================== -->
+
+<aside>
+
+    <h3>Teacher Panel</h3>
+
+    <a href="dashboard.html">
+        Dashboard
+    </a>
+
+    <a href="students.html">
+        Students
+    </a>
+
+    <a href="attendance.html">
+        Attendance
+    </a>
+
+    <a href="assignments.html">
+        Assignments
+    </a>
+
+    <a href="marks.html">
+        Marks
+    </a>
+
+    <a href="announcements.html">
+        Announcements
+    </a>
+
+</aside>
+
+
+
+<!-- ==========================================
+     MAIN CONTENT
+========================================== -->
+
+<main>
+
+    <h1>Attendance</h1>
+
+    <p class="subtitle">
+        Mark today's student attendance
+    </p>
+
+
+    <div class="welcome-box">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Roll No</th>
+
+                    <th>Student Name</th>
+
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="studentList">
+
+            </tbody>
+
+        </table>
+
+
+        <br>
+
+
+        <button onclick="saveAttendance()">
+            Save Attendance
+        </button>
+
+    </div>
+
+</main>
+
+
+
+<script>
+
+
+// ==========================================
+// API URLS
+// ==========================================
+
+const STUDENT_API =
+    "http://localhost:8080/api/students";
+
+const ATTENDANCE_API =
+    "http://localhost:8080/api/attendance";
+
+
+let students = [];
+
+let todayAttendance = [];
+
+
+// ==========================================
+// GET TODAY'S DATE
+// ==========================================
+
+function getToday() {
+
+    const today = new Date();
+
+    const year =
+        today.getFullYear();
+
+    const month =
+        String(
+            today.getMonth() + 1
+        ).padStart(2, "0");
+
+    const day =
+        String(
+            today.getDate()
+        ).padStart(2, "0");
+
+    return (
+        year +
+        "-" +
+        month +
+        "-" +
+        day
+    );
+
+}
+
+
+// ==========================================
+// LOAD STUDENTS + ATTENDANCE
+// ==========================================
+
+async function loadStudents() {
+
+    const studentList =
+        document.getElementById(
+            "studentList"
+        );
+
+
+    studentList.innerHTML = "";
+
+
+    try {
+
+
+        // ==================================
+        // LOAD STUDENTS
+        // ==================================
+
+        const studentResponse =
+            await fetch(
+                STUDENT_API
+            );
+
+
+        if (!studentResponse.ok) {
+
+            throw new Error(
+                "Failed to load students"
+            );
+
+        }
+
+
+        students =
+            await studentResponse.json();
+
+
+
+        // ==================================
+        // LOAD ATTENDANCE
+        // ==================================
+
+        const attendanceResponse =
+            await fetch(
+                ATTENDANCE_API
+            );
+
+
+        if (!attendanceResponse.ok) {
+
+            throw new Error(
+                "Failed to load attendance"
+            );
+
+        }
+
+
+        const attendance =
+            await attendanceResponse.json();
+
+
+
+        // ==================================
+        // TODAY
+        // ==================================
+
+        const today =
+            getToday();
+
+
+
+        // ==================================
+        // ONLY TODAY'S RECORDS
+        // ==================================
+
+        todayAttendance =
+            attendance.filter(
+                function(record) {
+
+                    return (
+                        record.date === today
+                    );
+
+                }
+            );
+
+
+
+        // ==================================
+        // NO STUDENTS
+        // ==================================
+
+        if (students.length === 0) {
+
+            studentList.innerHTML = `
+
+                <tr>
+
+                    <td colspan="3">
+
+                        No students found.
+
+                    </td>
+
+                </tr>
+
+            `;
+
+            return;
+
+        }
+
+
+
+        // ==================================
+        // DISPLAY STUDENTS
+        // ==================================
+
+        students.forEach(
+            function(student) {
+
+
+                const row =
+                    document.createElement(
+                        "tr"
+                    );
+
+
+
+                // ==================================
+                // FIND TODAY'S RECORD
+                // USE ROLL NO
+                // ==================================
+
+                const existingRecord =
+                    todayAttendance.find(
+                        function(record) {
+
+                            return (
+                                String(
+                                    record.studentName
+                                ).toLowerCase()
+                                ===
+                                String(
+                                    student.name
+                                ).toLowerCase()
+                            );
+
+                        }
+                    );
+
+
+
+                // ==================================
+                // DEFAULT STATUS
+                // ==================================
+
+                let currentStatus =
+                    "Present";
+
+
+
+                // ==================================
+                // USE SAVED STATUS
+                // ==================================
+
+                if (existingRecord) {
+
+                    currentStatus =
+                        existingRecord.status;
+
+                }
+
+
+
+                // ==================================
+                // CREATE ROW
+                // ==================================
+
+                row.innerHTML = `
+
+                    <td>
+                        ${student.rollNo}
+                    </td>
+
+
+                    <td>
+                        ${student.name}
+                    </td>
+
+
+                    <td>
+
+                        <select>
+
+                            <option
+                                value="Present"
+                                ${
+                                    currentStatus === "Present"
+                                    ? "selected"
+                                    : ""
+                                }>
+
+                                Present
+
+                            </option>
+
+
+                            <option
+                                value="Absent"
+                                ${
+                                    currentStatus === "Absent"
+                                    ? "selected"
+                                    : ""
+                                }>
+
+                                Absent
+
+                            </option>
+
+                        </select>
+
+                    </td>
+
+                `;
+
+
+
+                // ==================================
+                // STORE STUDENT INFORMATION
+                // ==================================
+
+                row.dataset.studentId =
+                    student.id;
+
+
+                row.dataset.rollNo =
+                    student.rollNo;
+
+
+                row.dataset.parentEmail =
+                    student.parentEmail || "";
+
+
+                row.dataset.existingId =
+                    existingRecord
+                        ? existingRecord.id
+                        : "";
+
+
+
+                studentList.appendChild(
+                    row
+                );
+
+            }
+        );
+
+
+    } catch (error) {
+
+
+        console.error(error);
+
+
+        studentList.innerHTML = `
+
+            <tr>
+
+                <td colspan="3">
+
+                    Error loading attendance.
+
+                </td>
+
+            </tr>
+
+        `;
+
+    }
+
+}
+
+
+
+// ==========================================
+// SAVE ATTENDANCE
+// ==========================================
+
+async function saveAttendance() {
+
+
+    const rows =
+        document.querySelectorAll(
+            "#studentList tr"
+        );
+
+
+    if (rows.length === 0) {
+
+        alert(
+            "No students available!"
+        );
+
+        return;
+
+    }
+
+
+
+    try {
+
+
+        // ==================================
+        // SAVE EACH STUDENT
+        // ==================================
+
+        for (const row of rows) {
+
+
+            const studentName =
+                row.cells[1]
+                    .innerText
+                    .trim();
+
+
+            const status =
+                row.cells[2]
+                    .querySelector(
+                        "select"
+                    )
+                    .value;
+
+
+            const parentEmail =
+                row.dataset.parentEmail || "";
+
+
+            const attendanceData = {
+
+                studentName:
+                    studentName,
+
+                status:
+                    status,
+
+                parentEmail:
+                    parentEmail,
+
+                date:
+                    getToday()
+
+            };
+
+
+
+            // ==================================
+            // POST TO BACKEND
+            // ==================================
+
+            const response =
+                await fetch(
+                    ATTENDANCE_API,
+                    {
+
+                        method: "POST",
+
+                        headers: {
+
+                            "Content-Type":
+                                "application/json"
+
+                        },
+
+                        body:
+                            JSON.stringify(
+                                attendanceData
+                            )
+
+                    }
+                );
+
+
+
+            if (!response.ok) {
+
+                const errorText =
+                    await response.text();
+
+                console.error(
+                    "Backend error:",
+                    errorText
+                );
+
+                throw new Error(
+                    "Attendance save failed"
+                );
+
+            }
+
+        }
+
+
+
+        // ==================================
+        // SUCCESS
+        // ==================================
+
+        alert(
+            "Attendance saved successfully!"
+        );
+
+
+
+        // ==================================
+        // RELOAD FROM DATABASE
+        // ==================================
+
+        await loadStudents();
+
+
+    } catch (error) {
+
+
+        console.error(error);
+
+
+        alert(
+            "Error saving attendance!"
+        );
+
+    }
+
+}
+
+
+
+// ==========================================
+// START
+// ==========================================
+
+loadStudents();
+
+
+</script>
+
+
+</body>
+
+</html>

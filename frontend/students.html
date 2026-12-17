@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Students - Smart Classroom</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body class="students-page">
+
+    <aside>
+
+        <h3>Teacher Panel</h3>
+
+        <a href="dashboard.html">Dashboard</a>
+        <a href="students.html">Students</a>
+        <a href="attendance.html">Attendance</a>
+        <a href="assignments.html">Assignments</a>
+        <a href="marks.html">Marks</a>
+        <a href="announcements.html">Announcements</a>
+
+    </aside>
+
+
+    <main>
+
+        <h1>Students</h1>
+
+        <p>Edit student details</p>
+
+
+        <!-- Add Student -->
+
+        <div>
+
+            <input
+                type="text"
+                id="newRollNo"
+                placeholder="Roll No"
+            >
+
+            <input
+                type="text"
+                id="newStudentName"
+                placeholder="Student Name"
+            >
+
+            <input
+                type="email"
+                id="newParentEmail"
+                placeholder="Parent Email"
+            >
+
+            <button onclick="addStudent()">
+                Add Student
+            </button>
+
+        </div>
+
+
+        <br>
+
+
+        <!-- Students Table -->
+
+        <table border="1">
+
+            <thead>
+
+                <tr>
+
+                    <th>Roll No</th>
+
+                    <th>Student Name</th>
+
+                    <th>Parent Email</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="studentList">
+
+            </tbody>
+
+        </table>
+
+    </main>
+
+
+<script>
+
+
+/* ==============================
+   BACKEND API
+============================== */
+
+const API_URL =
+    "http://localhost:8080/api/students";
+
+
+let students = [];
+
+
+/* ==============================
+   LOAD STUDENTS
+============================== */
+
+async function loadStudents() {
+
+    try {
+
+        const response =
+            await fetch(API_URL);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to load students"
+            );
+
+        }
+
+
+        students =
+            await response.json();
+
+
+        displayStudents();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not connect to backend. Please start Spring Boot."
+        );
+
+    }
+
+}
+
+
+/* ==============================
+   DISPLAY STUDENTS
+============================== */
+function displayStudents() {
+
+    const tableBody =
+        document.getElementById("studentList");
+
+    tableBody.innerHTML = "";
+
+    if (students.length === 0) {
+
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4">
+                    No students added yet.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    students.forEach(function(student, index) {
+
+        const row =
+            document.createElement("tr");
+
+        row.innerHTML = `
+            <td>
+                <input
+                    type="text"
+                    value="${student.rollNo}"
+                    id="roll-${index}"
+                >
+            </td>
+
+            <td>
+                <input
+                    type="text"
+                    value="${student.name}"
+                    id="name-${index}"
+                >
+            </td>
+
+            <td>
+                <input
+                    type="email"
+                    value="${student.parentEmail || ""}"
+                    id="email-${index}"
+                >
+            </td>
+
+            <td>
+                <button
+                    onclick="updateStudent(${index})">
+                    Update
+                </button>
+
+                <button
+                    onclick="deleteStudent(${index})">
+                    Delete
+                </button>
+            </td>
+        `;
+
+        tableBody.appendChild(row);
+    });
+}
+
+
+
+
+
+/* ==============================
+   ADD STUDENT
+============================== */
+
+async function addStudent() {
+
+
+    const rollNo =
+
+        document
+        .getElementById("newRollNo")
+        .value
+        .trim();
+
+
+    const studentName =
+
+        document
+        .getElementById("newStudentName")
+        .value
+        .trim();
+
+
+    const parentEmail =
+
+        document
+        .getElementById("newParentEmail")
+        .value
+        .trim();
+
+
+    if (
+
+        rollNo === "" ||
+
+        studentName === "" ||
+
+        parentEmail === ""
+
+    ) {
+
+        alert(
+
+            "Please enter Roll No, Student Name and Parent Email"
+
+        );
+
+        return;
+
+    }
+
+
+    const student = {
+
+        rollNo: rollNo,
+
+        name: studentName,
+
+        parentEmail: parentEmail
+
+    };
+
+
+    try {
+
+
+        const response =
+
+            await fetch(
+
+                API_URL,
+
+                {
+
+                    method: "POST",
+
+                    headers: {
+
+                        "Content-Type":
+                            "application/json"
+
+                    },
+
+                    body:
+                        JSON.stringify(student)
+
+                }
+
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to add student"
+            );
+
+        }
+
+
+        alert(
+            "Student added successfully!"
+        );
+
+
+        document.getElementById(
+            "newRollNo"
+        ).value = "";
+
+
+        document.getElementById(
+            "newStudentName"
+        ).value = "";
+
+
+        document.getElementById(
+            "newParentEmail"
+        ).value = "";
+
+
+        loadStudents();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+
+            "Could not save student. Make sure backend is running."
+
+        );
+
+    }
+
+}
+
+
+/* ==============================
+   UPDATE STUDENT
+============================== */
+
+async function updateStudent(index) {
+
+    const student =
+        students[index];
+
+    const newRollNo =
+        document
+        .getElementById("roll-" + index)
+        .value
+        .trim();
+
+    const newName =
+        document
+        .getElementById("name-" + index)
+        .value
+        .trim();
+
+    const newEmail =
+        document
+        .getElementById("email-" + index)
+        .value
+        .trim();
+
+    if (newRollNo === "") {
+
+        alert(
+            "Roll No cannot be empty"
+        );
+
+        return;
+    }
+
+    if (newName === "") {
+
+        alert(
+            "Student name cannot be empty"
+        );
+
+        return;
+    }
+
+    if (newEmail === "") {
+
+        alert(
+            "Parent email cannot be empty"
+        );
+
+        return;
+    }
+
+    const updatedStudent = {
+
+        rollNo: newRollNo,
+
+        name: newName,
+
+        parentEmail: newEmail
+    };
+
+    try {
+
+        const response =
+            await fetch(
+                API_URL + "/" + student.id,
+                {
+                    method: "PUT",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body:
+                        JSON.stringify(
+                            updatedStudent
+                        )
+                }
+            );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to update student"
+            );
+        }
+
+        alert(
+            "Student updated successfully!"
+        );
+
+        loadStudents();
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not update student."
+        );
+    }
+}
+
+/* ==============================
+   DELETE STUDENT
+============================== */
+
+async function deleteStudent(index) {
+
+
+    const student =
+        students[index];
+
+
+    if (
+
+        !confirm(
+            "Delete this student?"
+        )
+
+    ) {
+
+        return;
+
+    }
+
+
+    try {
+
+
+        const response =
+
+            await fetch(
+
+                API_URL +
+                "/" +
+                student.id,
+
+                {
+
+                    method: "DELETE"
+
+                }
+
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to delete student"
+            );
+
+        }
+
+
+        alert(
+            "Student deleted successfully!"
+        );
+
+
+        loadStudents();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not delete student."
+        );
+
+    }
+
+}
+
+
+/* ==============================
+   START APPLICATION
+============================== */
+
+loadStudents();
+
+
+</script>
+
+
+</body>
+
+</html

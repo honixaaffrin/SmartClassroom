@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Announcements - Smart Classroom</title>
+
+    <link rel="stylesheet"
+          href="style.css">
+</head>
+
+<body class="announcements-page">
+
+<aside>
+
+    <h3>Teacher Panel</h3>
+
+    <a href="dashboard.html">Dashboard</a>
+    <a href="students.html">Students</a>
+    <a href="attendance.html">Attendance</a>
+    <a href="assignments.html">Assignments</a>
+    <a href="marks.html">Marks</a>
+    <a href="announcements.html">Announcements</a>
+
+</aside>
+
+
+<main>
+
+    <h1>Announcements</h1>
+
+    <p>Manage classroom announcements</p>
+
+
+    <!-- ADD NEW ANNOUNCEMENT -->
+
+    <div class="announcement-form">
+
+        <h2>Add New Announcement</h2>
+
+        <label>Announcement Title:</label>
+
+        <input
+            type="text"
+            id="title"
+            placeholder="Enter announcement title">
+
+
+        <label>Description:</label>
+
+        <textarea
+            id="description"
+            placeholder="Enter announcement description"></textarea>
+
+
+        <button onclick="saveAnnouncement()">
+            Save Announcement
+        </button>
+
+    </div>
+
+
+    <!-- SAVED ANNOUNCEMENTS -->
+
+    <h2 class="saved-title">Saved Announcements</h2>
+
+    <div id="announcementList"></div>
+
+</main>
+
+
+<script>
+
+const API_URL =
+    "http://localhost:8080/api/announcements";
+
+
+// =====================================================
+// SAVE ANNOUNCEMENT
+// =====================================================
+
+function saveAnnouncement() {
+
+    const title =
+        document.getElementById("title").value.trim();
+
+    const description =
+        document.getElementById("description").value.trim();
+
+
+    if (title === "" || description === "") {
+
+        alert("Please enter title and description");
+
+        return;
+    }
+
+
+    fetch(API_URL, {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            title: title,
+            description: description
+
+        })
+
+    })
+
+    .then(response => {
+
+        if (!response.ok) {
+            throw new Error("Failed to save announcement");
+        }
+
+        return response.json();
+
+    })
+
+    .then(data => {
+
+        alert("Announcement saved successfully!");
+
+        document.getElementById("title").value = "";
+
+        document.getElementById("description").value = "";
+
+        loadAnnouncements();
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+        alert("Error saving announcement");
+
+    });
+}
+
+
+// =====================================================
+// LOAD ANNOUNCEMENTS
+// =====================================================
+
+function loadAnnouncements() {
+
+    fetch(API_URL)
+
+    .then(response => {
+
+        if (!response.ok) {
+            throw new Error("Failed to load announcements");
+        }
+
+        return response.json();
+
+    })
+
+    .then(data => {
+
+        const list =
+            document.getElementById("announcementList");
+
+        list.innerHTML = "";
+
+
+        if (data.length === 0) {
+
+            list.innerHTML = `
+                <div class="announcement-empty">
+                    No announcements yet.
+                </div>
+            `;
+
+            return;
+        }
+
+
+        data.forEach(announcement => {
+
+            const div =
+                document.createElement("div");
+
+
+            // IMPORTANT:
+            // This class connects the announcement
+            // with the transparent card CSS.
+
+            div.className = "announcement-card";
+
+
+            div.innerHTML = `
+
+                <h3>
+                    📢 ${announcement.title}
+                </h3>
+
+                <p>
+                    ${announcement.description}
+                </p>
+
+                <button
+                    onclick="deleteAnnouncement(${announcement.id})">
+
+                    Delete
+
+                </button>
+
+            `;
+
+
+            list.appendChild(div);
+
+        });
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+        document.getElementById("announcementList").innerHTML = `
+
+            <div class="announcement-empty">
+                Could not load announcements.
+                Please make sure the backend is running.
+            </div>
+
+        `;
+
+    });
+}
+
+
+// =====================================================
+// DELETE ANNOUNCEMENT
+// =====================================================
+
+function deleteAnnouncement(id) {
+
+    if (!confirm("Delete this announcement?")) {
+        return;
+    }
+
+
+    fetch(API_URL + "/" + id, {
+
+        method: "DELETE"
+
+    })
+
+    .then(response => {
+
+        if (!response.ok) {
+            throw new Error("Failed to delete announcement");
+        }
+
+        alert("Announcement deleted!");
+
+        loadAnnouncements();
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+        alert("Error deleting announcement");
+
+    });
+}
+
+
+// =====================================================
+// LOAD WHEN PAGE OPENS
+// =====================================================
+
+loadAnnouncements();
+
+</script>
+
+</body>
+
+</html>

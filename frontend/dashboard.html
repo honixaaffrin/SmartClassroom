@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard - Smart Classroom</title>
+
+    <link rel="stylesheet"
+          href="style.css">
+
+</head>
+
+<body class="dashboard-page">
+
+
+<header class="topbar">
+
+    <h2>📚 Smart Classroom</h2>
+
+    <button onclick="logout()">
+        Logout
+    </button>
+
+</header>
+
+
+<div class="dashboard">
+
+
+    <!-- SIDEBAR -->
+
+    <aside>
+
+        <h3>Teacher Panel</h3>
+
+        <a href="dashboard.html">
+            Dashboard
+        </a>
+
+        <a href="students.html">
+            Students
+        </a>
+
+        <a href="attendance.html">
+            Attendance
+        </a>
+
+        <a href="assignments.html">
+            Assignments
+        </a>
+
+        <a href="marks.html">
+            Marks
+        </a>
+
+        <a href="announcements.html">
+            Announcements
+        </a>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main>
+
+        <h1>
+            Welcome, Teacher 👋
+        </h1>
+
+        <p class="subtitle">
+            Manage your classroom easily
+        </p>
+
+
+        <!-- DASHBOARD CARDS -->
+
+        <div class="cards">
+
+
+            <!-- STUDENTS -->
+
+            <div class="card">
+
+                <h3>
+                    👨‍🎓 Students
+                </h3>
+
+                <p id="studentCount">
+                    0
+                </p>
+
+            </div>
+
+
+            <!-- PRESENT -->
+
+            <div class="card">
+
+                <h3>
+                    ✅ Present Today
+                </h3>
+
+                <p id="presentCount">
+                    0
+                </p>
+
+            </div>
+
+
+            <!-- ABSENT -->
+
+            <div class="card">
+
+                <h3>
+                    ❌ Absent Today
+                </h3>
+
+                <p id="absentCount">
+                    0
+                </p>
+
+            </div>
+
+
+            <!-- ASSIGNMENTS -->
+
+            <div class="card">
+
+                <h3>
+                    📝 Assignments
+                </h3>
+
+                <p id="assignmentCount">
+                    0
+                </p>
+
+            </div>
+
+
+            <!-- ANNOUNCEMENTS -->
+
+            <div class="card">
+
+                <h3>
+                    📢 Announcements
+                </h3>
+
+                <p id="announcementCount">
+                    0
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- TODAY'S OVERVIEW -->
+
+        <div class="welcome-box">
+
+            <h2>
+                Today's Overview
+            </h2>
+
+            <p id="overviewText">
+
+                Loading classroom information...
+
+            </p>
+
+        </div>
+
+
+        <!-- CLASSROOM INFORMATION -->
+
+        <div class="welcome-box">
+
+            <h2>
+                Classroom Information
+            </h2>
+
+
+            <p>
+
+                👨‍🎓 Total Students:
+                <b id="infoStudents">0</b>
+
+            </p>
+
+
+            <p>
+
+                ✅ Present Today:
+                <b id="infoPresent">0</b>
+
+            </p>
+
+
+            <p>
+
+                ❌ Absent Today:
+                <b id="infoAbsent">0</b>
+
+            </p>
+
+
+            <p>
+
+                📝 Total Assignments:
+                <b id="infoAssignments">0</b>
+
+            </p>
+
+
+            <p>
+
+                📢 Total Announcements:
+                <b id="infoAnnouncements">0</b>
+
+            </p>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<script>
+
+
+// ==========================================
+// API URLS
+// ==========================================
+
+const STUDENT_API =
+    "http://localhost:8080/api/students";
+
+const ATTENDANCE_API =
+    "http://localhost:8080/api/attendance";
+
+const ASSIGNMENT_API =
+    "http://localhost:8080/api/assignments";
+
+const ANNOUNCEMENT_API =
+    "http://localhost:8080/api/announcements";
+
+
+// ==========================================
+// LOAD DASHBOARD
+// ==========================================
+
+async function loadDashboard() {
+
+    try {
+
+
+        // ======================================
+        // LOAD STUDENTS
+        // ======================================
+
+        const studentResponse =
+            await fetch(STUDENT_API);
+
+
+        if (!studentResponse.ok) {
+
+            throw new Error(
+                "Students API failed"
+            );
+
+        }
+
+
+        const students =
+            await studentResponse.json();
+
+
+        // ======================================
+        // LOAD ATTENDANCE
+        // ======================================
+
+        const attendanceResponse =
+            await fetch(ATTENDANCE_API);
+
+
+        if (!attendanceResponse.ok) {
+
+            throw new Error(
+                "Attendance API failed"
+            );
+
+        }
+
+
+        const attendance =
+            await attendanceResponse.json();
+
+
+        // ======================================
+        // LOAD ASSIGNMENTS
+        // ======================================
+
+        const assignmentResponse =
+            await fetch(ASSIGNMENT_API);
+
+
+        if (!assignmentResponse.ok) {
+
+            throw new Error(
+                "Assignment API failed"
+            );
+
+        }
+
+
+        const assignments =
+            await assignmentResponse.json();
+
+
+        // ======================================
+        // LOAD ANNOUNCEMENTS
+        // ======================================
+
+        const announcementResponse =
+            await fetch(ANNOUNCEMENT_API);
+
+
+        if (!announcementResponse.ok) {
+
+            throw new Error(
+                "Announcement API failed"
+            );
+
+        }
+
+
+        const announcements =
+            await announcementResponse.json();
+
+
+        // ======================================
+        // TOTAL STUDENTS
+        // ======================================
+
+        const totalStudents =
+            students.length;
+
+
+        // ======================================
+        // TODAY'S DATE
+        // ======================================
+
+        const today =
+            new Date()
+                .toISOString()
+                .split("T")[0];
+
+
+        // ======================================
+        // TODAY'S ATTENDANCE
+        // ======================================
+
+        const todayAttendance =
+            attendance.filter(
+                function(record) {
+
+                    return record.date === today;
+
+                }
+            );
+
+
+        // ======================================
+        // REMOVE DUPLICATE STUDENTS
+        // ======================================
+
+        const studentStatus =
+            new Map();
+
+
+        todayAttendance.forEach(
+            function(record) {
+
+                studentStatus.set(
+                    record.studentName
+                        .trim()
+                        .toLowerCase(),
+
+                    record.status
+                );
+
+            }
+        );
+
+
+        // ======================================
+        // PRESENT & ABSENT COUNT
+        // ======================================
+
+        let presentToday = 0;
+
+        let absentToday = 0;
+
+
+        studentStatus.forEach(
+            function(status) {
+
+                if (
+                    status &&
+                    status.toLowerCase() ===
+                    "present"
+                ) {
+
+                    presentToday++;
+
+                }
+
+
+                if (
+                    status &&
+                    status.toLowerCase() ===
+                    "absent"
+                ) {
+
+                    absentToday++;
+
+                }
+
+            }
+        );
+
+
+        // ======================================
+        // UPDATE DASHBOARD CARDS
+        // ======================================
+
+        document.getElementById(
+            "studentCount"
+        ).innerText =
+            totalStudents;
+
+
+        document.getElementById(
+            "presentCount"
+        ).innerText =
+            presentToday;
+
+
+        document.getElementById(
+            "absentCount"
+        ).innerText =
+            absentToday;
+
+
+        document.getElementById(
+            "assignmentCount"
+        ).innerText =
+            assignments.length;
+
+
+        document.getElementById(
+            "announcementCount"
+        ).innerText =
+            announcements.length;
+
+
+        // ======================================
+        // UPDATE CLASSROOM INFORMATION
+        // ======================================
+
+        document.getElementById(
+            "infoStudents"
+        ).innerText =
+            totalStudents;
+
+
+        document.getElementById(
+            "infoPresent"
+        ).innerText =
+            presentToday;
+
+
+        document.getElementById(
+            "infoAbsent"
+        ).innerText =
+            absentToday;
+
+
+        document.getElementById(
+            "infoAssignments"
+        ).innerText =
+            assignments.length;
+
+
+        document.getElementById(
+            "infoAnnouncements"
+        ).innerText =
+            announcements.length;
+
+
+        // ======================================
+        // TODAY'S OVERVIEW
+        // ======================================
+
+        document.getElementById(
+            "overviewText"
+        ).innerText =
+
+            "There are " +
+            totalStudents +
+            " students in the classroom. " +
+
+            presentToday +
+            " students are present today and " +
+
+            absentToday +
+            " students are absent today. " +
+
+            assignments.length +
+            " assignments and " +
+
+            announcements.length +
+            " announcements are currently available.";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+
+        document.getElementById(
+            "overviewText"
+        ).innerText =
+
+            "Could not load dashboard information. " +
+            "Please make sure the backend is running.";
+
+    }
+
+}
+
+
+// ==========================================
+// LOGOUT
+// ==========================================
+
+function logout() {
+
+    window.location.href =
+        "index.html";
+
+}
+
+
+// ==========================================
+// START APPLICATION
+// ==========================================
+
+loadDashboard();
+
+</script>
+
+
+</body>
+
+</html>

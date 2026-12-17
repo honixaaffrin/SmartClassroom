@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Assignments - Smart Classroom</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body class="assignments-page">
+
+
+    <!-- ==============================
+         SIDEBAR
+    ============================== -->
+
+    <aside>
+
+        <h3>Teacher Panel</h3>
+
+        <a href="dashboard.html">Dashboard</a>
+
+        <a href="students.html">Students</a>
+
+        <a href="attendance.html">Attendance</a>
+
+        <a href="assignments.html">Assignments</a>
+
+        <a href="marks.html">Marks</a>
+
+        <a href="announcements.html">Announcements</a>
+
+    </aside>
+
+
+
+    <!-- ==============================
+         MAIN CONTENT
+    ============================== -->
+
+    <main>
+
+        <h1>Assignments</h1>
+
+        <p>Manage student assignments</p>
+
+
+
+        <!-- ==============================
+             ADD ASSIGNMENT
+        ============================== -->
+
+        <div class="assignment-card">
+
+            <h2>Add New Assignment</h2>
+
+
+            <label>
+                Assignment Title:
+            </label>
+
+            <input
+                type="text"
+                id="assignmentTitle"
+                placeholder="Assignment Title"
+            >
+
+
+            <br><br>
+
+
+            <label>
+                Description:
+            </label>
+
+            <textarea
+                id="assignmentDescription"
+                placeholder="Assignment Description"
+                rows="4"
+            ></textarea>
+
+
+            <br><br>
+
+
+            <label>
+                Due Date:
+            </label>
+
+            <input
+                type="date"
+                id="assignmentDate"
+            >
+
+
+            <br><br>
+
+
+            <button onclick="addAssignment()">
+
+                Save Assignment
+
+            </button>
+
+        </div>
+
+
+
+        <!-- ==============================
+             SAVED ASSIGNMENTS
+        ============================== -->
+
+        <h2>Saved Assignments</h2>
+
+        <div id="assignmentList">
+
+        </div>
+
+    </main>
+
+
+
+<script>
+
+
+/* ==========================================
+   BACKEND API
+========================================== */
+
+const API_URL =
+    "http://localhost:8080/api/assignments";
+
+
+let assignments = [];
+
+
+
+/* ==========================================
+   LOAD ASSIGNMENTS FROM DATABASE
+========================================== */
+
+async function loadAssignments() {
+
+    try {
+
+        const response =
+            await fetch(API_URL);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to load assignments"
+            );
+
+        }
+
+
+        assignments =
+            await response.json();
+
+
+        displayAssignments();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not connect to backend. Please start Spring Boot."
+        );
+
+    }
+
+}
+
+
+
+/* ==========================================
+   DISPLAY ASSIGNMENTS
+========================================== */
+
+function displayAssignments() {
+
+    const list =
+        document.getElementById(
+            "assignmentList"
+        );
+
+
+    list.innerHTML = "";
+
+
+    if (assignments.length === 0) {
+
+        list.innerHTML =
+            "<p>No assignments added yet.</p>";
+
+        return;
+
+    }
+
+
+    assignments.forEach(
+        function(assignment) {
+
+
+            const card =
+                document.createElement(
+                    "div"
+                );
+
+
+            card.className =
+                "assignment-card";
+
+
+            card.innerHTML = `
+
+                <h3>
+                    ${assignment.title}
+                </h3>
+
+
+                <p>
+                    ${assignment.description}
+                </p>
+
+
+                <p>
+
+                    <b>Due Date:</b>
+
+                    ${assignment.date}
+
+                </p>
+
+
+                <button
+                    onclick="deleteAssignment(${assignment.id})">
+
+                    Delete
+
+                </button>
+
+            `;
+
+
+            list.appendChild(card);
+
+        }
+    );
+
+}
+
+
+
+/* ==========================================
+   ADD ASSIGNMENT
+========================================== */
+
+async function addAssignment() {
+
+
+    const title =
+        document
+        .getElementById(
+            "assignmentTitle"
+        )
+        .value
+        .trim();
+
+
+    const description =
+        document
+        .getElementById(
+            "assignmentDescription"
+        )
+        .value
+        .trim();
+
+
+    const date =
+        document
+        .getElementById(
+            "assignmentDate"
+        )
+        .value;
+
+
+
+    /* ======================================
+       VALIDATION
+    ====================================== */
+
+    if (
+
+        title === "" ||
+
+        description === "" ||
+
+        date === ""
+
+    ) {
+
+        alert(
+            "Please fill all assignment details."
+        );
+
+        return;
+
+    }
+
+
+
+    /* ======================================
+       ASSIGNMENT OBJECT
+    ====================================== */
+
+    const assignment = {
+
+        title: title,
+
+        description: description,
+
+        date: date
+
+    };
+
+
+
+    /* ======================================
+       SEND TO SPRING BOOT
+    ====================================== */
+
+    try {
+
+
+        const response =
+            await fetch(
+
+                API_URL,
+
+                {
+
+                    method: "POST",
+
+                    headers: {
+
+                        "Content-Type":
+                            "application/json"
+
+                    },
+
+                    body:
+                        JSON.stringify(
+                            assignment
+                        )
+
+                }
+
+            );
+
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Server error"
+            );
+
+        }
+
+
+
+        const savedAssignment =
+            await response.json();
+
+
+
+        assignments.push(
+            savedAssignment
+        );
+
+
+
+        clearForm();
+
+        displayAssignments();
+
+
+
+        alert(
+
+            "Assignment saved successfully!\n\n" +
+
+            "Email has been sent to the parents."
+
+        );
+
+
+    } catch (error) {
+
+
+        console.error(error);
+
+
+        alert(
+
+            "Assignment could not be saved.\n\n" +
+
+            "Please make sure the backend is running."
+
+        );
+
+    }
+
+}
+
+
+
+/* ==========================================
+   DELETE ASSIGNMENT
+========================================== */
+
+async function deleteAssignment(id) {
+
+
+    if (
+
+        !confirm(
+            "Delete this assignment?"
+        )
+
+    ) {
+
+        return;
+
+    }
+
+
+
+    try {
+
+
+        const response =
+            await fetch(
+
+                API_URL +
+                "/" +
+                id,
+
+                {
+
+                    method: "DELETE"
+
+                }
+
+            );
+
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Delete failed"
+            );
+
+        }
+
+
+
+        alert(
+            "Assignment deleted successfully!"
+        );
+
+
+
+        loadAssignments();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+
+        alert(
+            "Could not delete assignment."
+        );
+
+    }
+
+}
+
+
+
+/* ==========================================
+   CLEAR FORM
+========================================== */
+
+function clearForm() {
+
+
+    document
+        .getElementById(
+            "assignmentTitle"
+        )
+        .value = "";
+
+
+    document
+        .getElementById(
+            "assignmentDescription"
+        )
+        .value = "";
+
+
+    document
+        .getElementById(
+            "assignmentDate"
+        )
+        .value = "";
+
+}
+
+
+
+/* ==========================================
+   START
+========================================== */
+
+loadAssignments();
+
+
+</script>
+
+
+</body>
+
+</html>

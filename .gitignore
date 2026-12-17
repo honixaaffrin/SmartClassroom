@@ -1,0 +1,20 @@
+
+# Sensitive configuration
+backend/src/main/resources/application.properties
+.env
+*.env
+
+# Java build files
+backend/target/
+
+# Frontend dependencies and build
+frontend/node_modules/
+frontend/dist/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

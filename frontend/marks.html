@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Marks - Smart Classroom</title>
+
+    <link rel="stylesheet"
+          href="style.css">
+
+</head>
+
+<body class="marks-page">
+
+<aside>
+
+    <h3>Teacher Panel</h3>
+
+    <a href="dashboard.html">Dashboard</a>
+    <a href="students.html">Students</a>
+    <a href="attendance.html">Attendance</a>
+    <a href="assignments.html">Assignments</a>
+    <a href="marks.html">Marks</a>
+    <a href="announcements.html">Announcements</a>
+
+</aside>
+
+
+<main>
+
+    <h1>Student Marks</h1>
+
+    <p>Manage student marks</p>
+
+
+    <!-- ==============================
+         ADD / EDIT MARKS
+    ============================== -->
+
+    <div class="assignment-card">
+
+        <h2 id="formTitle">
+            Add / Edit Marks
+        </h2>
+
+
+        <label>Student:</label>
+
+        <select id="studentSelect"
+                onchange="selectStudent()">
+
+            <option value="">
+                Select Student
+            </option>
+
+        </select>
+
+        <br><br>
+
+
+        <label>Roll No:</label>
+
+        <input
+            type="text"
+            id="rollNo"
+            placeholder="Roll No"
+            readonly
+        >
+
+        <br><br>
+
+
+        <label>Student Name:</label>
+
+        <input
+            type="text"
+            id="studentName"
+            placeholder="Student Name"
+            readonly
+        >
+
+        <br><br>
+
+
+        <label>Subject:</label>
+
+        <input
+            type="text"
+            id="subject"
+            placeholder="Enter Subject"
+        >
+
+        <br><br>
+
+
+        <label>Exam / Test Type:</label>
+
+        <select id="exam">
+
+            <option value="">
+                Select Exam
+            </option>
+
+            <option value="Internal Test 1">
+                Internal Test 1
+            </option>
+
+            <option value="Internal Test 2">
+                Internal Test 2
+            </option>
+
+            <option value="Model Exam">
+                Model Exam
+            </option>
+
+            <option value="Semester Exam">
+                Semester Exam
+            </option>
+
+        </select>
+
+        <br><br>
+
+
+        <label>Marks:</label>
+
+        <input
+            type="number"
+            id="marks"
+            placeholder="Enter Marks"
+            min="0"
+            max="100"
+        >
+
+        <br><br>
+
+
+        <button onclick="saveMarks()"
+                id="saveButton">
+
+            Save Marks
+
+        </button>
+
+
+        <button onclick="cancelEdit()"
+                id="cancelButton"
+                style="display:none;">
+
+            Cancel Edit
+
+        </button>
+
+    </div>
+
+
+    <!-- ==============================
+         SAVED MARKS
+    ============================== -->
+
+    <h2>Saved Marks</h2>
+
+
+    <table border="1">
+
+        <thead>
+
+            <tr>
+
+                <th>Roll No</th>
+                <th>Student Name</th>
+                <th>Subject</th>
+                <th>Exam / Test</th>
+                <th>Marks</th>
+                <th>Action</th>
+
+            </tr>
+
+        </thead>
+
+
+        <tbody id="marksList">
+
+        </tbody>
+
+    </table>
+
+</main>
+
+
+<script>
+
+
+// ==========================================
+// API URLS
+// ==========================================
+
+const STUDENT_API =
+    "http://localhost:8080/api/students";
+
+const MARKS_API =
+    "http://localhost:8080/api/marks";
+
+
+// ==========================================
+// VARIABLES
+// ==========================================
+
+let students = [];
+
+let marksData = [];
+
+let editingMarkId = null;
+
+
+// ==========================================
+// LOAD STUDENTS
+// ==========================================
+
+async function loadStudents() {
+
+    try {
+
+        const response =
+            await fetch(STUDENT_API);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to load students"
+            );
+
+        }
+
+
+        students =
+            await response.json();
+
+
+        const select =
+            document.getElementById(
+                "studentSelect"
+            );
+
+
+        select.innerHTML = `
+            <option value="">
+                Select Student
+            </option>
+        `;
+
+
+        students.forEach(function(student) {
+
+            const option =
+                document.createElement(
+                    "option"
+                );
+
+
+            option.value =
+                student.id;
+
+
+            option.textContent =
+                student.rollNo +
+                " - " +
+                student.name;
+
+
+            select.appendChild(option);
+
+        });
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not load students. Please make sure backend is running."
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// SELECT STUDENT
+// ==========================================
+
+function selectStudent() {
+
+    const selectedId =
+        document.getElementById(
+            "studentSelect"
+        ).value;
+
+
+    const student =
+        students.find(
+            s =>
+                String(s.id) ===
+                String(selectedId)
+        );
+
+
+    if (!student) {
+
+        document.getElementById(
+            "rollNo"
+        ).value = "";
+
+        document.getElementById(
+            "studentName"
+        ).value = "";
+
+        return;
+
+    }
+
+
+    document.getElementById(
+        "rollNo"
+    ).value =
+        student.rollNo;
+
+
+    document.getElementById(
+        "studentName"
+    ).value =
+        student.name;
+
+}
+
+
+// ==========================================
+// LOAD MARKS
+// ==========================================
+
+async function loadMarks() {
+
+    try {
+
+        const response =
+            await fetch(MARKS_API);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to load marks"
+            );
+
+        }
+
+
+        marksData =
+            await response.json();
+
+
+        displayMarks();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not load marks. Please make sure backend is running."
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// DISPLAY MARKS
+// ==========================================
+
+function displayMarks() {
+
+    const list =
+        document.getElementById(
+            "marksList"
+        );
+
+
+    list.innerHTML = "";
+
+
+    if (marksData.length === 0) {
+
+        list.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    No marks added yet.
+                </td>
+            </tr>
+        `;
+
+        return;
+
+    }
+
+
+    marksData.forEach(function(mark) {
+
+        const row =
+            document.createElement("tr");
+
+
+        row.innerHTML = `
+
+            <td>
+                ${mark.rollNo}
+            </td>
+
+            <td>
+                ${mark.studentName}
+            </td>
+
+            <td>
+                ${mark.subject}
+            </td>
+
+            <td>
+                ${mark.exam}
+            </td>
+
+            <td>
+                ${mark.marks}
+            </td>
+
+            <td>
+
+                <button
+                    onclick="editMarks(${mark.id})">
+
+                    Edit
+
+                </button>
+
+
+                <button
+                    onclick="deleteMarks(${mark.id})">
+
+                    Delete
+
+                </button>
+
+            </td>
+
+        `;
+
+
+        list.appendChild(row);
+
+    });
+
+}
+
+
+// ==========================================
+// SAVE / UPDATE MARKS
+// ==========================================
+
+async function saveMarks() {
+
+    const rollNo =
+        document.getElementById(
+            "rollNo"
+        ).value.trim();
+
+
+    const studentName =
+        document.getElementById(
+            "studentName"
+        ).value.trim();
+
+
+    const subject =
+        document.getElementById(
+            "subject"
+        ).value.trim();
+
+
+    const exam =
+        document.getElementById(
+            "exam"
+        ).value;
+
+
+    const marks =
+        document.getElementById(
+            "marks"
+        ).value;
+
+
+    // ======================================
+    // VALIDATION
+    // ======================================
+
+    if (
+        rollNo === "" ||
+        studentName === "" ||
+        subject === "" ||
+        exam === "" ||
+        marks === ""
+    ) {
+
+        alert(
+            "Please fill all mark details."
+        );
+
+        return;
+
+    }
+
+
+    if (
+        Number(marks) < 0 ||
+        Number(marks) > 100
+    ) {
+
+        alert(
+            "Marks must be between 0 and 100."
+        );
+
+        return;
+
+    }
+
+
+    const markObject = {
+
+        rollNo: rollNo,
+
+        studentName: studentName,
+
+        subject: subject,
+
+        exam: exam,
+
+        marks: parseInt(marks)
+
+    };
+
+
+    try {
+
+        let response;
+
+
+        // ==================================
+        // EDIT EXISTING MARK
+        // ==================================
+
+        if (editingMarkId !== null) {
+
+            response =
+                await fetch(
+                    MARKS_API +
+                    "/" +
+                    editingMarkId,
+                    {
+
+                        method: "PUT",
+
+                        headers: {
+
+                            "Content-Type":
+                                "application/json"
+
+                        },
+
+                        body:
+                            JSON.stringify(
+                                markObject
+                            )
+
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Update failed"
+                );
+
+            }
+
+
+            const updatedMark =
+                await response.json();
+
+
+            // Replace existing row
+            const index =
+                marksData.findIndex(
+                    mark =>
+                        mark.id ===
+                        editingMarkId
+                );
+
+
+            if (index !== -1) {
+
+                marksData[index] =
+                    updatedMark;
+
+            }
+
+
+            alert(
+                "Marks updated successfully!"
+            );
+
+
+        }
+
+        // ==================================
+        // ADD NEW MARK
+        // ==================================
+
+        else {
+
+            response =
+                await fetch(
+                    MARKS_API,
+                    {
+
+                        method: "POST",
+
+                        headers: {
+
+                            "Content-Type":
+                                "application/json"
+
+                        },
+
+                        body:
+                            JSON.stringify(
+                                markObject
+                            )
+
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Save failed"
+                );
+
+            }
+
+
+            const savedMark =
+                await response.json();
+
+
+            marksData.push(
+                savedMark
+            );
+
+
+            alert(
+                "Marks saved successfully!\nParent email sent."
+            );
+
+        }
+
+
+        clearForm();
+
+        displayMarks();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not save/update marks.\nPlease make sure backend is running."
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// EDIT MARKS
+// ==========================================
+
+function editMarks(id) {
+
+    const mark =
+        marksData.find(
+            m => m.id === id
+        );
+
+
+    if (!mark) {
+
+        alert(
+            "Mark not found."
+        );
+
+        return;
+
+    }
+
+
+    // Find student
+    const student =
+        students.find(
+            s =>
+                String(s.rollNo) ===
+                String(mark.rollNo)
+        );
+
+
+    if (student) {
+
+        document.getElementById(
+            "studentSelect"
+        ).value =
+            student.id;
+
+    }
+
+
+    document.getElementById(
+        "rollNo"
+    ).value =
+        mark.rollNo;
+
+
+    document.getElementById(
+        "studentName"
+    ).value =
+        mark.studentName;
+
+
+    document.getElementById(
+        "subject"
+    ).value =
+        mark.subject;
+
+
+    document.getElementById(
+        "exam"
+    ).value =
+        mark.exam;
+
+
+    document.getElementById(
+        "marks"
+    ).value =
+        mark.marks;
+
+
+    // IMPORTANT
+    // Store database ID
+    editingMarkId =
+        mark.id;
+
+
+    document.getElementById(
+        "saveButton"
+    ).innerText =
+        "Update Marks";
+
+
+    document.getElementById(
+        "cancelButton"
+    ).style.display =
+        "inline-block";
+
+
+    document.getElementById(
+        "formTitle"
+    ).innerText =
+        "Edit Marks";
+
+
+    window.scrollTo({
+
+        top: 0,
+
+        behavior: "smooth"
+
+    });
+
+}
+
+
+// ==========================================
+// DELETE MARKS
+// ==========================================
+
+async function deleteMarks(id) {
+
+    if (
+        !confirm(
+            "Delete this mark?"
+        )
+    ) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+
+                MARKS_API +
+                "/" +
+                id,
+
+                {
+
+                    method: "DELETE"
+
+                }
+
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Delete failed"
+            );
+
+        }
+
+
+        // Remove from frontend array
+        marksData =
+            marksData.filter(
+                mark =>
+                    mark.id !== id
+            );
+
+
+        displayMarks();
+
+
+        alert(
+            "Mark deleted successfully!"
+        );
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not delete mark."
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// CANCEL EDIT
+// ==========================================
+
+function cancelEdit() {
+
+    clearForm();
+
+}
+
+
+// ==========================================
+// CLEAR FORM
+// ==========================================
+
+function clearForm() {
+
+    document.getElementById(
+        "studentSelect"
+    ).value = "";
+
+
+    document.getElementById(
+        "rollNo"
+    ).value = "";
+
+
+    document.getElementById(
+        "studentName"
+    ).value = "";
+
+
+    document.getElementById(
+        "subject"
+    ).value = "";
+
+
+    document.getElementById(
+        "exam"
+    ).value = "";
+
+
+    document.getElementById(
+        "marks"
+    ).value = "";
+
+
+    editingMarkId =
+        null;
+
+
+    document.getElementById(
+        "saveButton"
+    ).innerText =
+        "Save Marks";
+
+
+    document.getElementById(
+        "cancelButton"
+    ).style.display =
+        "none";
+
+
+    document.getElementById(
+        "formTitle"
+    ).innerText =
+        "Add / Edit Marks";
+
+}
+
+
+// ==========================================
+// START
+// ==========================================
+
+loadStudents();
+
+loadMarks();
+
+</script>
+
+</body>
+
+</html>
